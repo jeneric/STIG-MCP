@@ -169,7 +169,9 @@ jobs:
       - name: Trust the compliant CA in the OS store
         if: runner.os != 'macOS'
         run: tools/tls_ci.sh trust "$CAS/compliant/cert.pem"
-      - name: Current uv without the env pair is refused (control)
+      - name: Current uv told to use its bundled roots is refused (control)
+        env:
+          UV_SYSTEM_CERTS: "false"
         run: >-
           tools/tls_ci.sh with-proxy "$CAS/compliant"
           tools/tls_ci.sh expect-fail uvx --refresh --from stig-mcp==0.1.1 python -c pass

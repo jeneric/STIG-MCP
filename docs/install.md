@@ -212,17 +212,19 @@ install it; the `not_ready` payload names the exact next steps. See
 Corporate networks that inspect TLS re-sign traffic with their own CA, which IT installs in the
 operating system's certificate store. stig-mcp verifies its own downloads against that store,
 and also trusts a CA file named by `SSL_CERT_FILE`; `SSL_CERT_DIR` is honored only on Linux.
-uvx, which fetches stig-mcp itself, trusts only its bundled roots unless told otherwise, so
-the configurations this project ships (the VS Code badge, the Claude Code plugin, the README's
-"Other MCP clients", and the `mcp.json` and `claude mcp add` examples in this document) set two
-environment variables: `UV_SYSTEM_CERTS` for uv 0.11 and later, and `UV_NATIVE_TLS` for older
-uv, which ignores the newer name. On newer uv the second one prints a deprecation warning,
-which is harmless. A bare `uvx stig-mcp` and the checkout configurations set neither.
+From uv 0.14, uvx reads that store by default on macOS and Windows. On Linux, and with older uv
+everywhere, uvx trusts only its bundled roots unless told otherwise, so the configurations this
+project ships (the VS Code badge, the Claude Code plugin, the README's "Other MCP clients", and
+the `mcp.json` and `claude mcp add` examples in this document) set two environment variables:
+`UV_SYSTEM_CERTS` for uv 0.11 and later, and `UV_NATIVE_TLS` for older uv, which ignores the
+newer name. On uv 0.11 to 0.13 the second one prints a harmless deprecation warning; 0.14 and
+later ignore it. A bare `uvx stig-mcp` and the checkout configurations set neither.
 
-If you run `uvx` by hand on such a network, tell uv first. With uv 0.11 or later, set
-`UV_SYSTEM_CERTS=true` in its environment or add `system-certs = true` to your `uv.toml`.
-With older uv, set `UV_NATIVE_TLS=true` or add `native-tls = true` instead: older uv rejects
-a `uv.toml` holding `system-certs`, and then every uv command fails.
+If you run `uvx` by hand on such a network and your uv does not read that store by default,
+tell uv first. With uv 0.11 or later, set `UV_SYSTEM_CERTS=true` in its environment or add
+`system-certs = true` to your `uv.toml`. With older uv, set `UV_NATIVE_TLS=true` or add
+`native-tls = true` instead: older uv rejects a `uv.toml` holding `system-certs`, and then
+every uv command fails.
 
 On a host whose operating system certificate store is empty (for example a minimal Linux
 container without `ca-certificates`), drop the two variables, because uv then has no roots at
