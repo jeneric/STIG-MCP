@@ -966,7 +966,7 @@ def test_extract_cci__the_archive_the_fetch_takes__leaves_the_xml_the_ingest_rea
     # source_status is the ingest's own answer to "is the CCI list here", so this cannot pass
     # while the ingest still cannot see the file: a member written under any other name fails.
     path = tmp_path / "CCI_List.zip"
-    path.write_bytes(_cci_zip({"U_CCI_List.html": b"<html>", "CCI_List.xml": _CCI_XML, "README.TXT": b"read me"}))
+    path.write_bytes(_cci_zip({"U_CCI List.html": b"<html>", "U_CCI_List.xml": _CCI_XML, "README.TXT": b"read me"}))
     written = fetch.extract_cci(tmp_path)
     assert inventory.source_status(tmp_path)["DISA CCI list"] is True
     assert written.read_bytes() == _CCI_XML
@@ -991,7 +991,9 @@ def test_extract_cci__archive_missing_the_member__names_the_archive_and_both_mem
     (tmp_path / "CCI_List.zip").write_bytes(_cci_zip({"README.TXT": b"nothing useful"}))
     with pytest.raises(RuntimeError, match=r"neither U_CCI_List\.xml nor CCI_List\.xml") as excinfo:
         fetch.extract_cci(tmp_path)
-    assert str(tmp_path / "CCI_List.zip") in str(excinfo.value)
+    message = str(excinfo.value)
+    assert str(tmp_path / "CCI_List.zip") in message
+    assert f"in {tmp_path} as U_CCI_List.xml by hand, then run stig-mcp-ingest" in message
 
 
 def test_extract_cci__no_archive_in_the_directory__leaves_a_hand_placed_xml_untouched(tmp_path):

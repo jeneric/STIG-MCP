@@ -224,7 +224,8 @@ If you run `uvx` by hand on such a network and your uv does not read that store 
 tell uv first. With uv 0.11 or later, set `UV_SYSTEM_CERTS=true` in its environment or add
 `system-certs = true` to your `uv.toml`. With older uv, set `UV_NATIVE_TLS=true` or add
 `native-tls = true` instead: older uv rejects a `uv.toml` holding `system-certs`, and then
-every uv command fails.
+every uv command fails. When you upgrade, switch to `system-certs`: uv 0.14 and later ignore a
+`native-tls` line.
 
 On a host whose operating system certificate store is empty (for example a minimal Linux
 container without `ca-certificates`), drop the two variables, because uv then has no roots at

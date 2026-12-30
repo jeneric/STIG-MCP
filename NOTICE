@@ -89,7 +89,7 @@ DISA CCI list
 -------------
 
 The Control Correlation Identifier list is published by DISA on Cyber Exchange
-as the public download `U_CCI_List.zip`, from which stig-mcp-fetch extracts
+as the public download `CCI_List.zip`, from which stig-mcp-fetch extracts
 `U_CCI_List.xml`. The Privacy & Security statement quoted above applies to it.
 
 NIST SP 800-53 Revision 5 control catalog

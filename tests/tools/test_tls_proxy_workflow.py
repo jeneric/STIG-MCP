@@ -109,6 +109,8 @@ def test_tls_proxy_workflow__uv_leg_control_on_current_uv__asks_for_the_bundled_
     controls = [step for step in steps if "expect-fail uvx" in step.get("run", "")]
     assert len(controls) == 1
     assert controls[0]["env"] == {"UV_SYSTEM_CERTS": "false"}
+    # Only the CA the OS trusts makes the refusal depend on which store uv reads.
+    assert 'with-proxy "$CAS/compliant"' in controls[0]["run"]
     assert "if" not in controls[0]
 
 
