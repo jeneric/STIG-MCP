@@ -66,4 +66,5 @@ Thumbs.db
 # ==============================================================================
 /stig_mcp/data/sources/*
 /stig_mcp/data/*.sqlite
+/stig_mcp/data/stig_kb.release.json*
 !/stig_mcp/data/sources/.gitkeep
