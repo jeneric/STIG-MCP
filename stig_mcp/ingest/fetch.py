@@ -53,7 +53,9 @@ _CCI_NAME = "CCI_List.zip"
 # Kept even by --drop-withdrawn: the ingest cannot run without it, and _product_key cannot key it.
 NEVER_DROPPED = frozenset({_CCI_NAME})
 MAX_DROP_FRACTION = 0.25
-_CCI_ARCHIVE_MEMBER = "CCI_List.xml"
+# DISA has shipped the list under both names. The current one comes first; an archive already on
+# disk can hold the other.
+_CCI_ARCHIVE_MEMBERS = ("U_CCI_List.xml", "CCI_List.xml")
 # The on-disk name the ingest reads: inventory._SOURCE_FILES and orchestrator both name it,
 # and neither knows the archive exists.
 _CCI_MEMBER = "U_CCI_List.xml"
@@ -91,7 +93,7 @@ def manual_sources():
     # stig-mcp-ingest reports, including when STIG_MCP_DATA is set.
     return [
         f"DISA STIG Library Compilation (quarterly zip) -> extract *xccdf.xml into {config.SOURCES_DIR}",
-        f"DISA CCI List (download CCI_List.zip, save its CCI_List.xml as U_CCI_List.xml) -> place in "
+        f"DISA CCI List (download CCI_List.zip, save the CCI list XML in it as U_CCI_List.xml) -> place in "
         f"{config.SOURCES_DIR}",
         f"Loose product STIG zips (optional, broadens coverage) -> place in {config.SOURCES_DIR}",
     ]
@@ -594,7 +596,7 @@ def _download(open_url, url, target, user_agent):
 def extract_cci(dest_dir):
     """Put U_CCI_List.xml beside the archive a fetch took, or nothing when there is no archive.
 
-    The archive's member is CCI_List.xml; the ingest reads it under the on-disk name U_CCI_List.xml.
+    The archive's member is one of _CCI_ARCHIVE_MEMBERS; the ingest reads it as U_CCI_List.xml.
 
     DISA publishes the CCI list only as a zip and the ingest reads the XML inside it
     (inventory._SOURCE_FILES, and the cci_path orchestrator builds). Without this the two
@@ -616,7 +618,7 @@ def extract_cci(dest_dir):
     Reads exactly one member, by exact key, into a destination built from module constants
     alone. No name out of the archive reaches the path written to and extractall is never
     called, so a member called ../CCI_List.xml or /etc/passwd is not dangerous but simply
-    absent: it is not the key asked for, and the read raises instead.
+    absent: it is not a key asked for, and the call raises instead.
 
     Every failure of the READ becomes a RuntimeError. _fetch_disa_or_advise catches
     RuntimeError, OSError and ValueError in order to print the manual fallback, and
@@ -630,13 +632,21 @@ def extract_cci(dest_dir):
         return None
     try:
         with zipfile.ZipFile(archive_path) as archive:
-            data = archive.read(_CCI_ARCHIVE_MEMBER)
-    except (zipfile.BadZipFile, KeyError, OSError, EOFError, zlib.error) as exc:
+            held = archive.namelist()
+            member = next((name for name in _CCI_ARCHIVE_MEMBERS if name in held), None)
+            data = archive.read(member) if member else None
+    except (zipfile.BadZipFile, OSError, EOFError, zlib.error) as exc:
         raise RuntimeError(
-            f"Cannot read {_CCI_ARCHIVE_MEMBER} out of {archive_path}: {exc}. Delete that archive and "
+            f"Cannot read the CCI list out of {archive_path}: {exc}. Delete that archive and "
             f"run stig-mcp-fetch again to take it afresh, or download {_CCI_NAME} from "
-            f"cyber.mil and place {_CCI_ARCHIVE_MEMBER} from it in {dest_dir} as {_CCI_MEMBER} by hand."
+            f"cyber.mil and place the CCI list XML from it in {dest_dir} as {_CCI_MEMBER} by hand."
         ) from exc
+    if data is None:
+        raise RuntimeError(
+            f"{archive_path} holds neither {' nor '.join(_CCI_ARCHIVE_MEMBERS)}, the names DISA gives the "
+            f"CCI list. Save the CCI list XML from that archive in {dest_dir} as {_CCI_MEMBER} by hand, "
+            f"then run stig-mcp-ingest."
+        )
     target = Path(dest_dir) / _CCI_MEMBER
     target.write_bytes(data)
     return target

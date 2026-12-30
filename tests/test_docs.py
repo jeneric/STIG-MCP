@@ -393,6 +393,13 @@ def test_install__corporate_note__names_both_uv_settings():
     assert "0.11" in note
 
 
+def test_install__corporate_note__says_where_uv_reads_the_system_store_by_default():
+    note = " ".join(_section(INSTALL.read_text(), "Behind a TLS-inspecting proxy").split())
+    assert "From uv 0.14, uvx reads that store by default on macOS and Windows" in note
+    assert "0.14 and later ignore it" in note
+    assert "uv 0.14 and later ignore a `native-tls` line" in note
+
+
 def test_install__corporate_note__names_the_ca_file_variables_and_where_they_apply():
     note = " ".join(_section(INSTALL.read_text(), "Behind a TLS-inspecting proxy").split())
     assert "`SSL_CERT_FILE`" in note

@@ -103,6 +103,17 @@ def test_tls_proxy_workflow__uv_leg__runs_the_shipped_env_pair_on_a_normal_netwo
     assert max(unproxied) < first_proxied
 
 
+def test_tls_proxy_workflow__uv_leg_control_on_current_uv__asks_for_the_bundled_roots():
+    # uv's default store differs by system and version, so a control relying on the default can succeed.
+    steps = _doc()["jobs"]["uv-leg"]["steps"]
+    controls = [step for step in steps if "expect-fail uvx" in step.get("run", "")]
+    assert len(controls) == 1
+    assert controls[0]["env"] == {"UV_SYSTEM_CERTS": "false"}
+    # Only the CA the OS trusts makes the refusal depend on which store uv reads.
+    assert 'with-proxy "$CAS/compliant"' in controls[0]["run"]
+    assert "if" not in controls[0]
+
+
 def test_tls_proxy_workflow__strict_case__requires_the_strict_reason_only_off_macos_on_python_3_13_and_later():
     probe = _doc()["jobs"]["probe"]
     strict = "matrix.os != 'macos-latest' && (matrix.python == '3.13' || matrix.python == '3.14')"

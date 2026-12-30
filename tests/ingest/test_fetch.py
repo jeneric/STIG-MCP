@@ -966,24 +966,34 @@ def test_extract_cci__the_archive_the_fetch_takes__leaves_the_xml_the_ingest_rea
     # source_status is the ingest's own answer to "is the CCI list here", so this cannot pass
     # while the ingest still cannot see the file: a member written under any other name fails.
     path = tmp_path / "CCI_List.zip"
-    path.write_bytes(_cci_zip({"U_CCI_List.html": b"<html>", "CCI_List.xml": _CCI_XML, "README.TXT": b"read me"}))
+    path.write_bytes(_cci_zip({"U_CCI List.html": b"<html>", "U_CCI_List.xml": _CCI_XML, "README.TXT": b"read me"}))
     written = fetch.extract_cci(tmp_path)
     assert inventory.source_status(tmp_path)["DISA CCI list"] is True
     assert written.read_bytes() == _CCI_XML
 
 
-def test_extract_cci__cci_list_zip__writes_u_cci_list_xml(tmp_path):
-    (tmp_path / "CCI_List.zip").write_bytes(_cci_zip({"CCI_List.xml": b"known bytes"}))
+@pytest.mark.parametrize("member", ["U_CCI_List.xml", "CCI_List.xml"])
+def test_extract_cci__either_name_disa_gives_the_member__writes_u_cci_list_xml(tmp_path, member):
+    (tmp_path / "CCI_List.zip").write_bytes(_cci_zip({"U_CCI List.html": b"<html>", member: b"known bytes"}))
     fetch.extract_cci(tmp_path)
     assert (tmp_path / "U_CCI_List.xml").read_bytes() == b"known bytes"
 
 
-def test_extract_cci__archive_missing_the_member__names_both_names(tmp_path):
+@pytest.mark.parametrize("order", [("U_CCI_List.xml", "CCI_List.xml"), ("CCI_List.xml", "U_CCI_List.xml")])
+def test_extract_cci__an_archive_holding_both_names__takes_the_current_one(tmp_path, order):
+    contents = {"U_CCI_List.xml": b"current", "CCI_List.xml": b"older"}
+    (tmp_path / "CCI_List.zip").write_bytes(_cci_zip({name: contents[name] for name in order}))
+    fetch.extract_cci(tmp_path)
+    assert (tmp_path / "U_CCI_List.xml").read_bytes() == b"current"
+
+
+def test_extract_cci__archive_missing_the_member__names_the_archive_and_both_member_names(tmp_path):
     (tmp_path / "CCI_List.zip").write_bytes(_cci_zip({"README.TXT": b"nothing useful"}))
-    with pytest.raises(RuntimeError) as excinfo:
+    with pytest.raises(RuntimeError, match=r"neither U_CCI_List\.xml nor CCI_List\.xml") as excinfo:
         fetch.extract_cci(tmp_path)
-    assert "CCI_List.xml" in str(excinfo.value)
-    assert "CCI_List.zip" in str(excinfo.value)
+    message = str(excinfo.value)
+    assert str(tmp_path / "CCI_List.zip") in message
+    assert f"in {tmp_path} as U_CCI_List.xml by hand, then run stig-mcp-ingest" in message
 
 
 def test_extract_cci__no_archive_in_the_directory__leaves_a_hand_placed_xml_untouched(tmp_path):
@@ -1003,7 +1013,8 @@ def test_extract_cci__an_xml_left_by_an_earlier_release__is_replaced_by_the_arch
     assert (tmp_path / "U_CCI_List.xml").read_bytes() == _CCI_XML
 
 
-def test_extract_cci__a_member_named_to_escape_the_directory__writes_no_file_outside_it(tmp_path):
+@pytest.mark.parametrize("member", ["../U_CCI_List.xml", "../CCI_List.xml"])
+def test_extract_cci__a_member_named_to_escape_the_directory__writes_no_file_outside_it(tmp_path, member):
     # The destination is built from module constants alone and the member is read by exact
     # key, so this archive holds nothing extract_cci asks for. Resolving the member by
     # searching the namelist and writing to the path it names would fail this test.
@@ -1014,7 +1025,7 @@ def test_extract_cci__a_member_named_to_escape_the_directory__writes_no_file_out
     # happily, and the two paths below would never be looked at at all.
     sources = tmp_path / "sources"
     sources.mkdir()
-    (sources / "CCI_List.zip").write_bytes(_cci_zip({"../CCI_List.xml": b"escaped"}))
+    (sources / "CCI_List.zip").write_bytes(_cci_zip({member: b"escaped"}))
     with contextlib.suppress(RuntimeError):
         fetch.extract_cci(sources)
     for name in ("CCI_List.xml", "U_CCI_List.xml"):
@@ -1022,10 +1033,11 @@ def test_extract_cci__a_member_named_to_escape_the_directory__writes_no_file_out
         assert not (sources / name).exists()
 
 
-def test_extract_cci__a_member_named_to_escape_the_directory__refuses_and_names_the_member(tmp_path):
+@pytest.mark.parametrize("member", ["../U_CCI_List.xml", "../CCI_List.xml"])
+def test_extract_cci__a_member_named_to_escape_the_directory__refuses_and_names_the_member(tmp_path, member):
     # The other half of the test above: the archive carries no member under the name asked
     # for, so the operator is told rather than left with a silently absent XML.
-    (tmp_path / "CCI_List.zip").write_bytes(_cci_zip({"../CCI_List.xml": b"escaped"}))
+    (tmp_path / "CCI_List.zip").write_bytes(_cci_zip({member: b"escaped"}))
     with pytest.raises(RuntimeError, match="CCI_List.xml"):
         fetch.extract_cci(tmp_path)
 
