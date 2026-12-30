@@ -180,15 +180,15 @@ to stderr naming the file, or the catalog, and the attempt it is about to make. 
 a plain fetch and for `--refresh` alike. The three public sources are not retried, and neither
 is `--check`, which reports a source it cannot reach instead.
 
-DISA publishes the CCI list as `CCI_List.zip`, whose member `CCI_List.xml` the ingest reads as
-`U_CCI_List.xml`, so the fetch extracts that one member under that name into the sources
-directory and prints its path with the rest. It extracts from whatever archive is on disk
-rather than only from one it has just downloaded, so a run that skips the download because the
-manifest still matches restores a deleted XML too. Leave the zip where it is: the ingest opens
-it, finds no XCCDF benchmark, and logs one line about it. That costs about 0.04 seconds: the
-ingest decompresses and parses the 3.2 MB list to find nothing. Deleting the zip costs the
-whole download again on the next fetch, because the manifest would no longer describe what is
-on disk.
+DISA publishes the CCI list as `CCI_List.zip` and has named the XML inside it both
+`U_CCI_List.xml` and `CCI_List.xml`. The ingest reads `U_CCI_List.xml`, so the fetch extracts
+that one member under that name into the sources directory and prints its path with the rest.
+It extracts from whatever archive is on disk rather than only from one it has just downloaded,
+so a run that skips the download because the manifest still matches restores a deleted XML too.
+Leave the zip where it is: the ingest opens it, finds no XCCDF benchmark, and logs one line
+about it. That costs about 0.04 seconds: the ingest decompresses and parses the 3.2 MB list to
+find nothing. Deleting the zip costs the whole download again on the next fetch, because the
+manifest would no longer describe what is on disk.
 
 When the DISA half fails, the command prints the artifacts to fetch by hand and then
 re-raises, so a half-finished fetch is never mistaken for a finished one. **Ctrl-C is the
@@ -313,12 +313,12 @@ Put these in `stig_mcp/data/sources/`, then run `uv run stig-mcp-ingest`:
   JSON file without `metadata.attack_version` does this, and so does a CSV mapping, which
   carries no version at all (`stig-mcp-ingest` reads `ctid_mappings.json` as JSON; the CSV
   form is read only when the ingest is driven from Python with a `.csv` path).
-- **DISA CCI list.** Download `CCI_List.zip` and extract `CCI_List.xml` from it as
-  `U_CCI_List.xml`. The XML is what the ingest reads, and the zip is what DISA publishes, so
-  on this path you unpack it yourself:
+- **DISA CCI list.** Download `CCI_List.zip` and extract the XML from it as `U_CCI_List.xml`;
+  the pattern below matches either name DISA gives it. The XML is what the ingest reads, and
+  the zip is what DISA publishes, so on this path you unpack it yourself:
 
       cd stig_mcp/data/sources
-      unzip -p CCI_List.zip CCI_List.xml > U_CCI_List.xml
+      unzip -p CCI_List.zip '*CCI_List.xml' > U_CCI_List.xml
 
   Placing the XML alone is enough on this path. If you keep the zip beside it, the ingest
   opens it, finds no XCCDF benchmark, and logs one line about it.
